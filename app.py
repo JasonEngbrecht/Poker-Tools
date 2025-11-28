@@ -171,14 +171,13 @@ def main():
         st.markdown("### 💭 Your Guess")
         st.markdown("What is your equity percentage? (0-100)")
         
-        # Input for equity guess
-        guess = st.number_input(
+        # Slider for equity guess with 1% accuracy
+        guess = st.slider(
             "Equity (%)",
-            min_value=0.0,
-            max_value=100.0,
-            value=50.0,
-            step=0.1,
-            format="%.2f",
+            min_value=0,
+            max_value=100,
+            value=50,
+            step=1,
             key=f"guess_input_{round_info['round']}"
         )
         

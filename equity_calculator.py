@@ -2,7 +2,7 @@
 Equity calculation for poker hands using pypokerengine.
 """
 import random
-from typing import List, Tuple
+from typing import List
 from pypokerengine.engine.card import Card
 from pypokerengine.engine.hand_evaluator import HandEvaluator
 
@@ -18,11 +18,15 @@ def card_string_to_card(card_str: str) -> Card:
     Returns:
         Card object
     """
+    # pypokerengine uses: rank 1-13 (Ace=1, 2=2, ..., K=13)
+    # and suit_index 0-3 (Club=0, Diamond=1, Heart=2, Spade=3)
+    # Card ID = rank + 13 * suit_index (gives IDs 1-52)
     rank_map = {
-        'A': 14, 'K': 13, 'Q': 12, 'J': 11, 'T': 10,
+        'A': 1, 'K': 13, 'Q': 12, 'J': 11, 'T': 10,
         '9': 9, '8': 8, '7': 7, '6': 6, '5': 5, '4': 4, '3': 3, '2': 2
     }
-    suit_map = {'s': 1, 'h': 2, 'd': 3, 'c': 4}
+    # pypokerengine suit_index: s (Spade)=3, h (Heart)=2, d (Diamond)=1, c (Club)=0
+    suit_index_map = {'s': 3, 'h': 2, 'd': 1, 'c': 0}
     
     if len(card_str) != 2:
         raise ValueError(f"Invalid card string: {card_str}")
@@ -30,15 +34,14 @@ def card_string_to_card(card_str: str) -> Card:
     rank_char = card_str[0].upper()
     suit_char = card_str[1].lower()
     
-    if rank_char not in rank_map or suit_char not in suit_map:
+    if rank_char not in rank_map or suit_char not in suit_index_map:
         raise ValueError(f"Invalid card string: {card_str}")
     
-    rank = rank_map[rank_char]
-    suit = suit_map[suit_char]
+    rank = rank_map[rank_char]  # 1-13 (Ace=1)
+    suit_index = suit_index_map[suit_char]  # 0-3
     
-    # Card ID formula: (rank - 2) * 4 + (suit - 1)
-    # This gives IDs from 0-51
-    card_id = (rank - 2) * 4 + (suit - 1)
+    # pypokerengine Card ID formula: rank + 13 * suit_index (IDs 1-52)
+    card_id = rank + 13 * suit_index
     return Card.from_id(card_id)
 
 
@@ -52,8 +55,8 @@ def generate_random_hand(exclude_cards: List[Card]) -> List[Card]:
     Returns:
         List of 2 Card objects
     """
-    # Generate all 52 cards
-    all_cards = [Card.from_id(i) for i in range(52)]
+    # Generate all 52 cards (pypokerengine uses IDs 1-52)
+    all_cards = [Card.from_id(i) for i in range(1, 53)]
     
     # Filter out excluded cards
     exclude_ids = {card.to_id() for card in exclude_cards}
@@ -84,8 +87,8 @@ def simulate_hand_result(user_hand: List[Card], opponent_hands: List[List[Card]]
         for opp_hand in opponent_hands:
             all_used_cards.extend(opp_hand)
         
-        # Generate all 52 cards and filter
-        all_cards = [Card.from_id(i) for i in range(52)]
+        # Generate all 52 cards and filter (pypokerengine uses IDs 1-52)
+        all_cards = [Card.from_id(i) for i in range(1, 53)]
         used_ids = {card.to_id() for card in all_used_cards}
         available_cards = [card for card in all_cards if card.to_id() not in used_ids]
         community_cards = random.sample(available_cards, 5)
@@ -98,9 +101,9 @@ def simulate_hand_result(user_hand: List[Card], opponent_hands: List[List[Card]]
         evaluator.eval_hand(hand, community_cards) for hand in opponent_hands
     ]
     
-    # Find winner (lower number is better in pypokerengine)
+    # Find winner (higher number is better in pypokerengine)
     all_strengths = [user_strength] + opponent_strengths
-    best_strength = min(all_strengths)
+    best_strength = max(all_strengths)
     
     # Check for ties
     winners = [i for i, strength in enumerate(all_strengths) if strength == best_strength]
